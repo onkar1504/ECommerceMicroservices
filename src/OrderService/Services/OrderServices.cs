@@ -1,5 +1,6 @@
 ﻿
 using OrderService.DTOs;
+using OrderService.IExternalServices;
 using OrderService.IOrderServices;
 using OrderService.IRepositoryInterface;
 using OrderService.Model;
@@ -9,10 +10,15 @@ namespace OrderService.Services;
 public class OrderService : IOrderService
 {
     private readonly IOrderRepository _repository;
+    private readonly IProductServiceClient _productServiceClient;
+    private readonly ICustomerServiceClient _customerServiceClient;
 
-    public OrderService(IOrderRepository repository)
+
+    public OrderService(IOrderRepository repository, IProductServiceClient productServiceClient, ICustomerServiceClient customerServiceClient)
     {
         _repository = repository;
+        _productServiceClient = productServiceClient;
+        _customerServiceClient = customerServiceClient;
     }
 
     public async Task<List<OrderResponseDto>> GetAllAsync()
@@ -34,24 +40,54 @@ public class OrderService : IOrderService
 
     public async Task<OrderResponseDto> CreateAsync(CreateOrderDto orderDto)
     {
+        var customer = await _customerServiceClient
+        .GetCustomerByIdAsync(orderDto.CustomerId);
+
+        if (customer == null)
+        {
+            throw new ArgumentException(
+                $"Customer with ID {orderDto.CustomerId} was not found.");
+        }
+
+        var orderItems = new List<OrderItem>();
+
+        foreach (var item in orderDto.OrderItems)
+        {
+            // Call ProductService to get product details
+            var product = await _productServiceClient.GetProductByIdAsync(item.ProductId);
+
+            if (product == null)
+            {
+                throw new ArgumentException(
+                    $"Product with ID {item.ProductId} was not found.");
+            }
+
+            // Check available stock
+            if (product.StockQuantity < item.Quantity)
+            {
+                throw new ArgumentException(
+                    $"Insufficient stock for product {item.ProductId}.");
+            }
+
+            orderItems.Add(new OrderItem
+            {
+                ProductId = product.Id,
+                Quantity = item.Quantity,
+                UnitPrice = product.Price
+            });
+        }
+
         var order = new Order
         {
             CustomerId = orderDto.CustomerId,
             OrderDate = DateTime.UtcNow,
             Status = "Pending",
-
-            OrderItems = orderDto.OrderItems.Select(item => new OrderItem
-            {
-                ProductId = item.ProductId,
-                Quantity = item.Quantity,
-
-                // Temporary price until ProductService integration
-                UnitPrice = 100
-            }).ToList()
+            OrderItems = orderItems
         };
 
-        order.TotalAmount = order.OrderItems.Sum(
-            item => item.Quantity * item.UnitPrice);
+        // Calculate total using actual product prices
+        order.TotalAmount = order.OrderItems
+            .Sum(item => item.Quantity * item.UnitPrice);
 
         var createdOrder = await _repository.CreateAsync(order);
 
