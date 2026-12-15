@@ -12,5 +12,7 @@ public interface IProductService
 
     Task<bool> UpdateAsync(Product product);
 
+    Task<bool> ReduceStockAsync(int productId, int quantity);
+
     Task<bool> DeleteAsync(int id);
 }
