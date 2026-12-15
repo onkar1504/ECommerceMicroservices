@@ -40,12 +40,19 @@ public class OrdersController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create(CreateOrderDto orderDto)
     {
-        var createdOrder = await _service.CreateAsync(orderDto);
+        try
+        {
+            var createdOrder = await _service.CreateAsync(orderDto);
 
-        return CreatedAtAction(
-            nameof(GetById),
-            new { id = createdOrder.Id },
-            createdOrder);
+            return CreatedAtAction(
+                nameof(GetById),
+                new { id = createdOrder.Id },
+                createdOrder);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
     // PUT: api/orders/1

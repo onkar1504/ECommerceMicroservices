@@ -3,6 +3,8 @@ using OrderService.Data;
 using OrderService.IOrderServices;
 using OrderService.IRepositoryInterface;
 using OrderService.Repository;
+using OrderService.ExternalServices;
+using OrderService.IExternalServices;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,6 +26,24 @@ builder.Services.AddScoped<IOrderService, OrderService.Services.OrderService>();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+var productServiceBaseUrl =
+    builder.Configuration["Services:ProductService:BaseUrl"];
+
+
+builder.Services.AddHttpClient<IProductServiceClient, ProductServiceClient>(client =>
+{
+    client.BaseAddress = new Uri(productServiceBaseUrl!);
+});
+
+var customerServiceBaseUrl =
+    builder.Configuration["Services:CustomerService:BaseUrl"];
+
+builder.Services.AddHttpClient<ICustomerServiceClient, CustomerServiceClient>(client =>
+{
+    client.BaseAddress = new Uri(customerServiceBaseUrl!);
+});
+
 
 var app = builder.Build();
 
