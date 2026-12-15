@@ -36,4 +36,19 @@ public class ProductService : IProductService
     {
         return await _repository.DeleteAsync(id);
     }
+
+    public async Task<bool> ReduceStockAsync(int productId, int quantity)
+    {
+        var product = await _repository.GetByIdAsync(productId);
+
+        if (product == null)
+            return false;
+
+        if (product.StockQuantity < quantity)
+            return false;
+
+        product.StockQuantity -= quantity;
+
+        return await _repository.UpdateAsync(product);
+    }
 }
