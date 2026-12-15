@@ -86,10 +86,25 @@ public class OrderService : IOrderService
         };
 
         // Calculate total using actual product prices
-        order.TotalAmount = order.OrderItems
-            .Sum(item => item.Quantity * item.UnitPrice);
+        order.TotalAmount = order.OrderItems.Sum(item => item.Quantity * item.UnitPrice);
 
+        // Reduce stock in ProductService
+        foreach (var item in order.OrderItems)
+        {
+            var stockReduced = await _productServiceClient.ReduceStockAsync(
+                item.ProductId,
+                item.Quantity);
+
+            if (!stockReduced)
+            {
+                throw new ArgumentException(
+                    $"Failed to reduce stock for product {item.ProductId}.");
+            }
+        }
+
+        // Save order after successful stock reduction
         var createdOrder = await _repository.CreateAsync(order);
+
 
         return MapToResponse(createdOrder);
     }
