@@ -26,4 +26,12 @@ public class ProductServiceClient : IProductServiceClient
 
         return await response.Content.ReadFromJsonAsync<ProductResponseDto>();
     }
+    public async Task<bool> ReduceStockAsync(int productId, int quantity)
+    {
+        var response = await _httpClient.PatchAsJsonAsync(
+            $"api/Products/{productId}/reduce-stock",
+            new { quantity });
+
+        return response.IsSuccessStatusCode;
+    }
 }
