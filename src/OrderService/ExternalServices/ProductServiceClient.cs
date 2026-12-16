@@ -34,4 +34,12 @@ public class ProductServiceClient : IProductServiceClient
 
         return response.IsSuccessStatusCode;
     }
+    public async Task<bool> RestoreStockAsync(int productId, int quantity)
+    {
+        var response = await _httpClient.PatchAsJsonAsync(
+            $"api/Products/{productId}/restore-stock",
+            new { quantity });
+
+        return response.IsSuccessStatusCode;
+    }
 }

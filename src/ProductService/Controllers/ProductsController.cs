@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using ProductService.DTO;
 using ProductService.DTOs;
 using ProductService.Model;
 using ProductService.Services;
@@ -76,6 +77,19 @@ public class ProductsController : ControllerBase
         return Ok("Stock reduced successfully.");
     }
 
+    // PATCH: api/products/1/restore-stock
+    [HttpPatch("{id}/restore-stock")]
+    public async Task<IActionResult> RestoreStock(
+        int id,
+        [FromBody] RestoreStockDto dto)
+    {
+        var restored = await _service.RestoreStockAsync(id, dto.Quantity);
+
+        if (!restored)
+            return NotFound("Product not found.");
+
+        return Ok("Stock restored successfully.");
+    }
 
     // DELETE: api/products/1
     [HttpDelete("{id}")]

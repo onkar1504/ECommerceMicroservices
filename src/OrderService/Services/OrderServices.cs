@@ -103,10 +103,30 @@ public class OrderService : IOrderService
         }
 
         // Save order after successful stock reduction
-        var createdOrder = await _repository.CreateAsync(order);
+        try
+        {
+            var createdOrder = await _repository.CreateAsync(order);
 
+            return MapToResponse(createdOrder);
+        }
+        catch (Exception)
+        {
+            // Restore stock if order creation fails
+            //foreach (var item in order.OrderItems)
+            //{
+            //    var restored = await _productServiceClient.RestoreStockAsync(
+            //        item.ProductId,
+            //        item.Quantity);
 
-        return MapToResponse(createdOrder);
+            //    if (!restored)
+            //    {
+            //        throw new Exception(
+            //            $"Order creation failed and stock restoration failed for product {item.ProductId}.");
+            //    }
+            //}
+
+            throw;
+        }
     }
 
     public async Task<bool> UpdateAsync(int id, UpdateOrderStatusDto orderDto)

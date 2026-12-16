@@ -51,4 +51,16 @@ public class ProductService : IProductService
 
         return await _repository.UpdateAsync(product);
     }
+
+    public async Task<bool> RestoreStockAsync(int productId, int quantity)
+    {
+        var product = await _repository.GetByIdAsync(productId);
+
+        if (product == null)
+            return false;
+
+        product.StockQuantity += quantity;
+
+        return await _repository.UpdateAsync(product);
+    }
 }
